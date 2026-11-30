@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
+using Biblioteca.ViewModels;
 using Biblioteca.Data;
 namespace Biblioteca.Controllers;
 
@@ -14,6 +15,61 @@ public class BooksController : Controller
     {
         _context = context;
         _logger = logger;
+    }
+    // GET: Books/Edit/5
+    public async Task<IActionResult> Edit(int? id)
+    {
+        if (id == null) return NotFound();
+        var book = await _context.Book.FindAsync(id);
+        if (book == null) return NotFound();
+
+        var vm = new BookEditViewModel
+        {
+            ID = book.ID,
+            Title = book.Title,
+            Year = book.Year,
+            Price = book.Price,
+            AuthorID = book.AuthorID,
+            GenreID = book.GenreID
+        };
+        return View(vm);
+    }
+
+    // VARIANTA VULNERABILĂ (testează atacul pe această rută: /Books/EditVulnerable/1)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditVulnerable(int id, Book book)
+    {
+        if (id != book.ID) return NotFound();
+        if (ModelState.IsValid)
+        {
+            _context.Update(book);
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+        return View("Edit", book);
+    }
+
+    // VARIANTA PROTEJATĂ (cu ViewModel - Strategia B)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, BookEditViewModel vm)
+    {
+        if (id != vm.ID) return NotFound();
+        if (!ModelState.IsValid) return View(vm);
+
+        var book = await _context.Book.FindAsync(id);
+        if (book == null) return NotFound();
+
+        book.Title = vm.Title;
+        book.Year = vm.Year;
+        book.Price = vm.Price;
+        book.AuthorID = vm.AuthorID;
+        book.GenreID = vm.GenreID;
+        // IsFeatured rămâne neatins!
+
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
     }
     // GET: BOOKS
     public async Task<IActionResult> Index()
@@ -72,20 +128,6 @@ public class BooksController : Controller
     }
 
     // GET: BOOKS/Edit/5
-    public async Task<IActionResult> Edit(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var book = await _context.Book.FindAsync(id);
-        if (book == null)
-        {
-            return NotFound();
-        }
-        return View(book);
-    }
 
     // POST: BOOKS/Edit/5
     // To protect from overposting attacks, enable the specific properties you want to bind to.
