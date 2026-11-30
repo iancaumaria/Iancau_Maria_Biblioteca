@@ -21,7 +21,7 @@ public class BooksController : Controller
 
     // GET: BOOKS
     public async Task<IActionResult> Index(string? sortOrder, string? currentFilter,
-                                       string? searchString, int? pageNumber)
+                                           string? searchString, int? publisherId, int? pageNumber)
     {
         ViewData["CurrentSort"] = sortOrder;
         ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
@@ -30,12 +30,19 @@ public class BooksController : Controller
 
         if (searchString != null) pageNumber = 1;
         else searchString = currentFilter;
+
         ViewData["CurrentFilter"] = searchString;
+        ViewData["CurrentPublisher"] = publisherId;
+        ViewData["PublisherList"] = new SelectList(
+            _context.Publisher.OrderBy(p => p.Name), "ID", "Name", publisherId);
 
         var books = _context.Book.AsQueryable();
 
         if (!string.IsNullOrEmpty(searchString))
             books = books.Where(b => b.Title.Contains(searchString));
+
+        if (publisherId.HasValue)
+            books = books.Where(b => b.Publishers.Any(p => p.ID == publisherId.Value));
 
         books = sortOrder switch
         {
@@ -45,7 +52,7 @@ public class BooksController : Controller
             "author_desc" => books.OrderByDescending(b => b.Author!.LastName).ThenByDescending(b => b.Author!.FirstName),
             "price" => books.OrderBy(b => b.Price),
             "price_desc" => books.OrderByDescending(b => b.Price),
-            _ => books.OrderByDescending(b => b.Year)
+            _ => books.OrderByDescending(b => b.Year) // [V2 = B0] an, descrescător
         };
 
         var rows = books.Select(b => new BookListItem(
