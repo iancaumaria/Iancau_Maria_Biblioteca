@@ -15,8 +15,14 @@
         <label asp-for="Price" class="form-label">Preț</label>
         <input asp-for="Price" class="form-control" />
     </div>
-    <input type="hidden" asp-for="AuthorID" />
-    <input type="hidden" asp-for="GenreID" />
+    <div class="mb-2">
+        <label asp-for="AuthorID" class="form-label">Autor</label>
+        <select asp-for="AuthorID" class="form-control" asp-items="ViewBag.AuthorID"></select>
+    </div>
+    <div class="mb-2">
+        <label asp-for="GenreID" class="form-label">Gen</label>
+        <select asp-for="GenreID" class="form-control" asp-items="ViewBag.GenreID"></select>
+    </div>
     <button type="submit" class="btn btn-primary">Salvează</button>
     <a asp-action="Index" class="btn btn-secondary">Înapoi</a>
 </form>
