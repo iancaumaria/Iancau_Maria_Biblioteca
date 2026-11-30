@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
 using Biblioteca.Data;
+using Biblioteca.ViewModels;
 
 public class AuthorsController : Controller
 {
@@ -19,24 +20,38 @@ public class AuthorsController : Controller
         return View(await _context.Author.ToListAsync());
     }
 
-    // GET: AUTHORS/Details/5
+    // GET: Authors/Details/5
     public async Task<IActionResult> Details(int? id)
     {
-        if (id == null)
-        {
-            return NotFound();
-        }
+        if (id == null) return NotFound();
 
-        var author = await _context.Author
-            .FirstOrDefaultAsync(m => m.ID == id);
-        if (author == null)
-        {
-            return NotFound();
-        }
+        var authorVm = await _context.Author
+            .Where(a => a.ID == id)
+            .Select(a => new AuthorDetailsViewModel
+            {
+                ID = a.ID,
+                FullName = a.FirstName + " " + a.LastName,
+                Books = a.Books
+                    .OrderBy(b => b.Title)
+                    .Select(b => new AuthorBookItem(
+                        b.Title,
+                        b.Genre != null ? b.Genre.Name : "(fără gen)",
+                        b.Price,
+                        b.Orders.Count))
+                    .ToList(),
+                TotalOrders = a.Books.SelectMany(b => b.Orders).Count(),
+                MostOrderedBook = a.Books
+                    .OrderByDescending(b => b.Orders.Count)
+                    .ThenBy(b => b.Title)
+                    .Select(b => b.Title + " (" + b.Orders.Count + " comenzi)")
+                    .FirstOrDefault()
+            })
+            .FirstOrDefaultAsync();
 
-        return View(author);
+        if (authorVm == null) return NotFound();
+
+        return View(authorVm);
     }
-
     // GET: AUTHORS/Create
     public IActionResult Create()
     {
