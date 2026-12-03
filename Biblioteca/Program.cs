@@ -1,10 +1,13 @@
-using Biblioteca.Data;
-using Microsoft.EntityFrameworkCore;
 using Biblioteca.Api;
-using Scalar.AspNetCore;
+using Biblioteca.Data;
+using Biblioteca.Models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.ML;
 using OllamaSharp;
-
+using Scalar.AspNetCore;
+using Microsoft.Extensions.ML;
+using Biblioteca.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("LibraryContext")
@@ -17,6 +20,11 @@ builder.Services.AddDbContext<LibraryContext>(options => options.UseSqlServer(co
 builder.Services.AddControllersWithViews();
 builder.Services.AddValidation();   // validare automată pentru Minimal API
 builder.Services.AddOpenApi();
+builder.Services
+    .AddPredictionEnginePool<BookRating, BookRatingPrediction>()
+    .FromFile(modelName: "BookRecommender",
+              filePath: "MLModels/BookRecommender.zip",
+              watchForChanges: true);
 
 var app = builder.Build();
 
