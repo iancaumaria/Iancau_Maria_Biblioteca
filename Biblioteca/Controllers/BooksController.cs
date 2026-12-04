@@ -1,10 +1,11 @@
-using System.Diagnostics;
+using Biblioteca.Data;
+using Biblioteca.Models;
+using Biblioteca.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using Biblioteca.Models;
-using Biblioteca.ViewModels;
-using Biblioteca.Data;
+using Microsoft.Extensions.ML;
+using System.Diagnostics;
 
 namespace Biblioteca.Controllers;
 
@@ -12,6 +13,18 @@ public class BooksController : Controller
 {
     private readonly LibraryContext _context;
     private readonly ILogger<BooksController> _logger;
+    public record SuggestGenreRequest(string Description);
+
+    [HttpPost]
+    public IActionResult SuggestGenre([FromBody] SuggestGenreRequest req,
+        [FromServices] PredictionEnginePool<BookText, GenrePrediction> pool)
+    {
+        if (string.IsNullOrWhiteSpace(req.Description))
+            return BadRequest("Descrierea este goală.");
+        var p = pool.Predict("GenreClassifier", new BookText { Description = req.Description });
+        return Json(new { genre = p.Genre, confidence = p.Score.Max() });
+    }
+
 
     public BooksController(LibraryContext context, ILogger<BooksController> logger)
     {
