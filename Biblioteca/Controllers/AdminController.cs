@@ -8,6 +8,7 @@ namespace Biblioteca.Controllers;
 
 public class AdminController(LibraryContext db, RecommenderTrainer trainer) : Controller
 {
+    //numara totalul de evaluari din baza de date si le afiseaza in pagina de administrare
     public async Task<IActionResult> Index()
     {
         ViewBag.Ratings = await db.Rating.CountAsync();
@@ -15,6 +16,7 @@ public class AdminController(LibraryContext db, RecommenderTrainer trainer) : Co
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    //importa evaluările dintr-un fișier CSV și le salvează în baza de date
     public async Task<IActionResult> ImportRatings(IFormFile? file)
     {
         if (file is null || file.Length == 0)
@@ -42,10 +44,27 @@ public class AdminController(LibraryContext db, RecommenderTrainer trainer) : Co
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Retrain()
+    public async Task<IActionResult> Retrain(double fraction = 1.0)
     {
-        var (rmse, count) = await trainer.TrainAsync();
-        TempData["Msg"] = $"Model reantrenat pe {count} evaluări. RMSE = {rmse:0.00}";
+        string label = fraction switch
+        {
+            <= 0.25 => $"C2 ({fraction:P0})",
+            <= 0.65 => $"C3 ({fraction:P0})",
+            _ => "C1 (100% - Referință)"
+        };
+
+        var res = await trainer.TrainAsync(fraction, label);
+        TempData["Msg"] = $"[{res.ConfigName}] Model reantrenat folosind {res.TrainRatingsUsed} evaluări (testat pe {res.TestRatingsCount}). RMSE = {res.Rmse:0.0000} | R² = {res.RSquared:0.0000} ({res.ElapsedMs} ms).";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RunExperiment()
+    {
+        var results = await trainer.RunExperimentAsync();
+        var summary = string.Join(" || ", results.Select(r =>
+            $"{r.ConfigName}: {r.TrainRatingsUsed} eval -> RMSE={r.Rmse:0.0000}"));
+        TempData["Msg"] = "Experiment finalizat! " + summary;
         return RedirectToAction(nameof(Index));
     }
 }

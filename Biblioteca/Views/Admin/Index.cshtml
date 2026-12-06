@@ -1,19 +1,29 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-<h1>Administrare</h1>
+﻿<h1>Administrare</h1>
+
 @if (TempData["Msg"] is string msg)
 {
     <div class="alert alert-info">@msg</div>
 }
-<p>Evaluări în baza de date: <strong>@ViewBag.Ratings</strong></p>
+
+<p>Evaluări totale în baza de date: <strong>@ViewBag.Ratings</strong></p>
 
 <form asp-action="ImportRatings" method="post" enctype="multipart/form-data" class="mb-4">
     <input type="file" name="file" accept=".csv" />
     <button type="submit" class="btn btn-primary btn-sm">Importă evaluări</button>
 </form>
 
-<form asp-action="Retrain" method="post">
-    <button type="submit" class="btn btn-warning btn-sm">Reantrenează modelul de recomandare</button>
+<hr />
+
+<h4>Antrenare model de recomandare (Curba de învățare)</h4>
+<form asp-action="Retrain" method="post" class="d-flex align-items-center gap-2 mb-3">
+    <select name="fraction" class="form-select form-select-sm" style="max-width: 280px;">
+        <option value="1.0" selected>C1 – 100% din setul de antrenare (Referință)</option>
+        <option value="0.2">C2 – 20% din setul de antrenare</option>
+        <option value="0.6">C3 – 60% din setul de antrenare</option>
+    </select>
+    <button type="submit" class="btn btn-warning btn-sm">Reantrenează modelul</button>
 </form>
-}
+
+<form asp-action="RunExperiment" method="post">
+    <button type="submit" class="btn btn-success btn-sm">Rulează experimentul complet (C1, C2, C3)</button>
+</form>
