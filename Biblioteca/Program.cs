@@ -29,10 +29,13 @@ builder.Services.AddPredictionEnginePool<BookText, GenrePrediction>()
     .FromFile(modelName: "GenreClassifier",
               filePath: "MLModels/GenreClassifier.zip", watchForChanges: true);
 
+builder.Services.AddGrpc();
+builder.Services.AddScoped<RecommendationService>();
 
 builder.Services.AddScoped<RecommenderTrainer>();
 
 var app = builder.Build();
+app.MapGrpcService<RecommenderGrpcService>();
 
 // 2. Configurarea pipeline-ului și a rutelor se face DUPĂ builder.Build()
 if (app.Environment.IsDevelopment())
