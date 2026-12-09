@@ -13,10 +13,4 @@
     <PackageReference Include="Microsoft.ML.Recommender" Version="0.24.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Update="book-ratings.csv">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
 </Project>
